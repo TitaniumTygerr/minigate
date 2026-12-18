@@ -1,0 +1,78 @@
+services:
+  docker-socket-proxy:
+    image: wollomatic/socket-proxy:1
+    container_name: docker-socket-proxy
+    user: "65534:${DOCKER_GID:?set DOCKER_GID in .env (getent group docker | cut -d: -f3)}"
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 64M
+    env_file: ./environments/utils/docker-socket-proxy.env
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    # For MinisButler on MiniLab, the only client SP_ALLOWFROM lets in.
+    ports:
+      - "2375:2375"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "./healthcheck"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+    networks:
+      - minigate
+    label_file: ./definition-labels/utils/docker-socket-proxy.labels
+
+  # Does nothing by itself: MinisButler reads MiniGate's resources and backup report in it, through docker exec.
+  probe:
+    image: alpine:3
+    container_name: probe
+    init: true
+    command: ["sleep", "infinity"]
+    user: "65534:65534"
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    network_mode: none
+    volumes:
+      - /proc/stat:/host/proc/stat:ro
+      - /proc/meminfo:/host/proc/meminfo:ro
+      - /sys/class/thermal/thermal_zone0/temp:/host/sys/class/thermal/thermal_zone0/temp:ro
+      - /var/lib/minigate/system-probe:/host/system:ro
+      - /mnt/ssd/backup-report:/host/backup-report:ro
+      - /mnt/ssd/reboot:/host/reboot:ro
+    restart: unless-stopped
+    label_file: ./definition-labels/utils/probe.labels
+
+  backup:
+    build:
+      context: ../services/backup
+      dockerfile: Dockerfile
+    container_name: backup
+    init: true
+    env_file: ./environments/common.env
+    volumes:
+      - /mnt/ssd:/mnt/ssd
+    network_mode: none
+    restart: unless-stopped
+    label_file: ./definition-labels/utils/backup.labels
+
+  reboot:
+    build:
+      context: ../services/reboot
+      dockerfile: Dockerfile
+    container_name: reboot
+    init: true
+    env_file: ./environments/common.env
+    volumes:
+      - /run/dbus:/run/dbus:ro
+      - /mnt/ssd/backup-report:/mnt/ssd/backup-report:ro
+      - /mnt/ssd/reboot:/mnt/ssd/reboot
+    network_mode: none
+    restart: unless-stopped
+    label_file: ./definition-labels/utils/reboot.labels

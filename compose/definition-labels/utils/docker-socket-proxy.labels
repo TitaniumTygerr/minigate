@@ -1,0 +1,4 @@
+minilab.service=docker-socket-proxy
+minilab.label=Docker Socket Proxy
+minilab.emoji=🔌
+minilab.category=utils

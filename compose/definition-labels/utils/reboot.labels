@@ -1,0 +1,4 @@
+minilab.service=reboot
+minilab.label=Reboot mensuel
+minilab.emoji=🔄
+minilab.category=utils

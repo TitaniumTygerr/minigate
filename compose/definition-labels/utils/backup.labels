@@ -1,0 +1,4 @@
+minilab.service=backup
+minilab.label=Backup
+minilab.emoji=💾
+minilab.category=utils

@@ -1,0 +1,117 @@
+services:
+  duckdns:
+    image: lscr.io/linuxserver/duckdns:latest
+    container_name: duckdns
+    network_mode: host
+    env_file:
+      - ./environments/common.env
+      - ./environments/network/duckdns.env
+    volumes:
+      - /mnt/ssd/duckdns/config:/config
+    restart: unless-stopped
+    label_file: ./definition-labels/network/duckdns.labels
+
+  pihole:
+    image: pihole/pihole:latest
+    container_name: pihole
+    env_file:
+      - ./environments/common.env
+      - ./environments/network/pihole.env
+    volumes:
+      - /mnt/ssd/pihole/etc:/etc/pihole
+      - /mnt/ssd/pihole/dnsmasq:/etc/dnsmasq.d
+    cap_add:
+      - NET_ADMIN
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "dig", "+short", "+timeout=3", "cloudflare.com", "@127.0.0.1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    networks:
+      minigate:
+        ipv4_address: 172.20.0.3
+    label_file: ./definition-labels/network/pihole.labels
+
+  wireguard:
+    image: lscr.io/linuxserver/wireguard:latest
+    container_name: wireguard
+    cap_add:
+      - NET_ADMIN
+    env_file:
+      - ./environments/common.env
+      - ./environments/network/wireguard.env
+    dns:
+      - 172.20.0.3
+    volumes:
+      - /mnt/ssd/wireguard/config:/config
+      - ../services/wireguard/firewall.sh:/minigate/firewall.sh:ro
+    ports:
+      - "51820:51820/udp"
+      # MiniCraft relay for MiniLab's MinisButler, see firewall.sh
+      - "7125:7125/tcp"
+      - "7180:7180/tcp"
+    sysctls:
+      - net.ipv4.conf.all.src_valid_mark=1
+      - net.ipv4.ip_forward=1
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "wg show wg0 >/dev/null && iptables -C MINIGATE_IN -j DROP"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    networks:
+      minigate:
+        ipv4_address: 172.20.0.10
+    depends_on:
+      pihole:
+        condition: service_healthy
+      duckdns:
+        condition: service_started
+    label_file: ./definition-labels/network/wireguard.labels
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: cloudflared
+    command: tunnel --no-autoupdate --metrics 0.0.0.0:20241 --url http://${MINILAB_IP:?set MINILAB_IP in .env}:3001
+    env_file: ./environments/common.env
+    # MiniLab's Pingvin reads the tunnel URL from the metrics port
+    ports:
+      - "20241:20241/tcp"
+    restart: unless-stopped
+    networks:
+      minigate:
+        ipv4_address: 172.20.0.11
+    label_file: ./definition-labels/network/cloudflared.labels
+
+  swag:
+    image: lscr.io/linuxserver/swag:latest
+    container_name: swag
+    env_file:
+      - ./environments/common.env
+      - ./environments/network/swag.env
+    volumes:
+      - /mnt/ssd/swag/config:/config
+      - ../services/swag/gitea.subdomain.conf:/config/nginx/proxy-confs/gitea.subdomain.conf:ro
+      - ../services/swag/jellyfin.subdomain.conf:/config/nginx/proxy-confs/jellyfin.subdomain.conf:ro
+      - ../services/swag/minicraft.subdomain.conf:/config/nginx/proxy-confs/minicraft.subdomain.conf:ro
+      - ../services/swag/minisbutler.subdomain.conf:/config/nginx/proxy-confs/minisbutler.subdomain.conf:ro
+      - ../services/swag/nextcloud.subdomain.conf:/config/nginx/proxy-confs/nextcloud.subdomain.conf:ro
+      - ../services/swag/pihole.subdomain.conf:/config/nginx/proxy-confs/pihole.subdomain.conf:ro
+      - ../services/swag/pingvin-share.subdomain.conf:/config/nginx/proxy-confs/pingvin-share.subdomain.conf:ro
+      - ../services/swag/scoreboard.subdomain.conf:/config/nginx/proxy-confs/scoreboard.subdomain.conf:ro
+      - ../services/swag/vaultwarden.subdomain.conf:/config/nginx/proxy-confs/vaultwarden.subdomain.conf:ro
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-fsk", "-o", "/dev/null", "https://localhost"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+    network_mode: "service:wireguard"
+    depends_on:
+      wireguard:
+        condition: service_healthy
+    label_file: ./definition-labels/network/swag.labels

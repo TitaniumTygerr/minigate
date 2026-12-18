@@ -1,0 +1,11 @@
+networks:
+  minigate:
+    name: minigate
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.0.0/24
+
+include:
+  - path: ./compose/network.yml
+  - path: ./compose/utils.yml

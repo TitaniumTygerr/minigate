@@ -1,0 +1,4 @@
+minilab.service=probe
+minilab.label=Sonde
+minilab.emoji=🩺
+minilab.category=utils

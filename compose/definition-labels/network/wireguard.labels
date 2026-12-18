@@ -1,0 +1,4 @@
+minilab.service=wireguard
+minilab.label=WireGuard
+minilab.emoji=🔒
+minilab.category=network
