@@ -1,8 +1,5 @@
 # Secrets
 .env
-peer-configs/
 
-# Local backups
-*.tar.gz
-
-.claude/
+# Others
+PLAN-MIGRATION.md
