@@ -62,9 +62,8 @@ ufw allow from 10.0.0.0/8    to any port 22 proto tcp
 ufw allow 51820/udp
 
 # Pi-hole and SWAG publish no host ports: they're only reachable by VPN peers.
-# The MiniCraft relay, cloudflared's metrics and the socket proxy are published for MiniLab:
-# Docker opens them ahead of UFW, on the LAN only since the router forwards
-# nothing else.
+# Docker publishes the MiniCraft relay, cloudflared's metrics and the socket
+# proxy ahead of UFW: they answer on the LAN whatever these rules say.
 ufw --force enable
 echo "UFW configured."
 

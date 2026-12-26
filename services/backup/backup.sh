@@ -14,9 +14,9 @@ log() {
   echo "[backup] $*"
 }
 
-# Report read by the reboot container: one `service:status` line per
-# target, status in ok|skip|missing|fail. Built in a temp file and moved
-# atomically at the end so it's never read half-written.
+# Report read by MinisButler for its summary DM: one `service:status`
+# line per target, status in ok|skip|missing|fail. Built in a temp file and
+# moved atomically at the end so MinisButler never reads a partial report.
 report() {
   echo "$1:$2" >>"$REPORT_TMP"
 }
