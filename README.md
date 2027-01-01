@@ -114,7 +114,7 @@ The tunnel only reaches Pingvin's public port, 3001, which lets visitors open an
 - **Ordered startup.** [scripts/setup-boot.sh](scripts/setup-boot.sh) installs a `minigate.service` systemd unit. On boot it runs `docker compose up -d`, which respects `depends_on` and healthchecks. Without it, Docker would restart containers in random order, and SWAG could start before WireGuard, whose network namespace it shares, and stay broken.
 - **Updates on every boot.** Once the stack is up, [scripts/boot-update.sh](scripts/boot-update.sh) pulls every image, rebuilds the local ones and recreates the containers. Images track `:latest` on purpose.
 - **Nightly backups at 4:00.** The [backup](services/backup/backup.sh) container archives the WireGuard, Pi-hole, SWAG and DuckDNS configs. It skips archives identical to the previous one and keeps the last 5. Backups go to `/mnt/ssd/backups`.
-- **Monthly reboot.** On the 1st at 4:00, the [reboot](services/reboot/reboot.sh) container waits for that night's backup, then reboots the Pi through the host's D-Bus. The boot then applies updates.
+- **Monthly reboot.** On the 1st at 4:00, the [reboot](services/reboot/reboot.sh) container waits for that night's backup, gives MinisButler 10 min to announce it, then reboots the Pi through the host's D-Bus. The boot then applies updates.
 
 ## Getting started
 
